@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="1분 자기소개">
+<link rel="manifest" href="manifest.webmanifest">
+<title>1분 자기소개 연습</title>
+<style>
+  :root{
+    --bg:#111827; --card:#1f2937; --line:#374151; --text:#f9fafb; --sub:#9ca3af;
+    --accent:#34d399; --warn:#fbbf24; --danger:#f87171;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    overscroll-behavior:none}
+  body{min-height:100dvh;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px)}
+  main{max-width:480px;margin:0 auto}
+  h1{font-size:20px;margin:18px 0 4px}
+  .hint{color:var(--sub);font-size:13px;margin:0 0 14px}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tabs button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);
+    background:transparent;color:var(--sub);font-size:15px;font-weight:600}
+  .tabs button.on{background:var(--card);color:var(--text);border-color:var(--accent)}
+  section{display:none}
+  section.on{display:block}
+  .card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
+
+  /* timer */
+  .ring{position:relative;width:240px;height:240px;margin:8px auto 4px}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:12}
+  .ring .bg{stroke:var(--line)}
+  .ring .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke .3s}
+  .ring .time{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center}
+  .time b{font-size:56px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+  .time span{font-size:13px;color:var(--sub);margin-top:2px}
+  .status{text-align:center;font-size:14px;min-height:20px;color:var(--sub);margin-bottom:12px}
+  .btns{display:flex;gap:10px}
+  .btn{flex:1;padding:16px;border:0;border-radius:14px;font-size:17px;font-weight:700;
+    background:var(--accent);color:#052e1b}
+  .btn.sec{background:var(--card);color:var(--text);border:1px solid var(--line)}
+  .btn.danger{background:var(--danger);color:#3b0a0a}
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.4}
+
+  /* script */
+  textarea{width:100%;min-height:200px;background:#0b1220;color:var(--text);border:1px solid var(--line);
+    border-radius:12px;padding:12px;font-size:16px;line-height:1.6;resize:vertical;font-family:inherit}
+  .meta{display:flex;justify-content:space-between;color:var(--sub);font-size:13px;margin:8px 2px 0}
+  .prompter{display:none;max-height:32dvh;overflow:auto;font-size:19px;line-height:1.7;
+    white-space:pre-wrap;word-break:keep-all;padding:4px 2px}
+  .prompter.show{display:block}
+  .opt{display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-size:15px}
+  .opt input{width:22px;height:22px;accent-color:var(--accent)}
+
+  audio{width:100%;margin-top:10px}
+  /* log */
+  .log{list-style:none;padding:0;margin:0}
+  .log li{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .log li:last-child{border:0}
+  .log small{color:var(--sub)}
+  .empty{color:var(--sub);text-align:center;padding:20px 0}
+  .stat{display:flex;gap:10px;margin-bottom:14px}
+  .stat div{flex:1;background:var(--card);border-radius:14px;padding:14px;text-align:center}
+  .stat b{display:block;font-size:24px}
+  .stat span{font-size:12px;color:var(--sub)}
+  ul.tips{margin:0;padding-left:18px;color:var(--sub);font-size:14px;line-height:1.7}
+  a.link{color:var(--accent);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎤 1분 자기소개 연습</h1>
+  <p class="hint">내용은 이 폰의 브라우저에만 저장돼요. 서버로 전송되지 않아요.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="on" data-tab="practice">연습</button>
+    <button data-tab="script">대본</button>
+    <button data-tab="history">기록</button>
+  </div>
+
+  <!-- 연습 -->
+  <section id="practice" class="on">
+    <div class="card">
+      <div class="ring">
+        <svg viewBox="0 0 120 120">
+          <circle class="bg" cx="60" cy="60" r="52"/>
+          <circle class="fg" id="fg" cx="60" cy="60" r="52"/>
+        </svg>
+        <div class="time"><b id="clock">1:00</b><span id="elapsed">0초 경과</span></div>
+      </div>
+      <div class="status" id="status">시작을 누르고 자기소개를 해보세요</div>
+      <div class="btns">
+        <button class="btn" id="startBtn">시작</button>
+        <button class="btn sec" id="resetBtn">초기화</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="opt"><span>대본 보면서 연습</span><input type="checkbox" id="showScript"></div>
+      <div class="opt"><span>내 목소리 녹음</span><input type="checkbox" id="rec"></div>
+      <div class="opt"><span>진동 알림 (30초·10초·종료)</span><input type="checkbox" id="vib" checked></div>
+      <div class="prompter" id="prompter"></div>
+    </div>
+
+    <div class="card" id="recCard" style="display:none">
+      <b>방금 녹음</b>
+      <audio id="player" controls></audio>
+    </div>
+
+    <div class="card">
+      <b>💡 팁</b>
+      <ul class="tips">
+        <li>이름 → 하는 일/전공 → 강점 1~2개 → 마무리 포부 순서</li>
+        <li>1분 ≈ 한국어 약 250~300자 (대본 탭에서 확인)</li>
+        <li>외우기보다 키워드 3개만 기억하고 말해보기</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 대본 -->
+  <section id="script">
+    <div class="card">
+      <textarea id="scriptText" placeholder="여기에 자기소개 대본을 적어보세요.&#10;&#10;안녕하세요, ○○○입니다..."></textarea>
+      <div class="meta"><span id="count">0자</span><span id="est">예상 0초</span></div>
+    </div>
+    <div class="btns">
+      <button class="btn sec" id="clearScript">지우기</button>
+    </div>
+  </section>
+
+  <!-- 기록 -->
+  <section id="history">
+    <div class="stat">
+      <div><b id="sCount">0</b><span>총 연습</span></div>
+      <div><b id="sAvg">-</b><span>평균 시간</span></div>
+      <div><b id="sBest">-</b><span>1분에 가장 가까움</span></div>
+    </div>
+    <div class="card">
+      <ul class="log" id="log"></ul>
+      <div class="empty" id="empty">아직 연습 기록이 없어요</div>
+    </div>
+    <div class="btns"><button class="btn sec danger" id="clearLog" style="color:#3b0a0a">기록 모두 삭제</button></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const TOTAL = 60;
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
+    set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  };
+
+  /* ---------- tabs ---------- */
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
+    if (b.dataset.tab === 'history') renderLog();
+    if (b.dataset.tab === 'practice') syncPrompter();
+  }));
+
+  /* ---------- script ---------- */
+  const scriptEl = $('scriptText');
+  scriptEl.value = store.get('script', '');
+  function updateCount(){
+    const n = scriptEl.value.replace(/\s/g,'').length;
+    $('count').textContent = n + '자';
+    $('est').textContent = '예상 ' + Math.round(n / 4.5) + '초';  // 분당 약 270자
+  }
+  scriptEl.addEventListener('input', () => { store.set('script', scriptEl.value); updateCount(); });
+  $('clearScript').addEventListener('click', () => {
+    if (scriptEl.value && confirm('대본을 지울까요?')){ scriptEl.value=''; store.set('script',''); updateCount(); }
+  });
+  updateCount();
+
+  /* ---------- options ---------- */
+  const showScript = $('showScript'), recOpt = $('rec'), vibOpt = $('vib');
+  showScript.checked = store.get('showScript', false);
+  recOpt.checked = false; // 마이크 권한은 켤 때만 요청
+  vibOpt.checked = store.get('vib', true);
+  function syncPrompter(){
+    const p = $('prompter');
+    p.textContent = scriptEl.value || '(대본 탭에서 먼저 작성하세요)';
+    p.classList.toggle('show', showScript.checked);
+  }
+  showScript.addEventListener('change', () => { store.set('showScript', showScript.checked); syncPrompter(); });
+  vibOpt.addEventListener('change', () => store.set('vib', vibOpt.checked));
+  syncPrompter();
+
+  /* ---------- timer ---------- */
+  const fg = $('fg'), R = 52, C = 2 * Math.PI * R;
+  fg.style.strokeDasharray = C;
+  let running = false, startAt = 0, raf = 0, elapsedMs = 0, fired = {};
+  let recorder = null, chunks = [], stream = null, lastUrl = null;
+
+  const fmt = s => Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+  function buzz(p){ if (vibOpt.checked && navigator.vibrate) navigator.vibrate(p); }
+
+  function draw(ms){
+    const sec = ms/1000, left = Math.max(0, TOTAL - sec);
+    fg.style.strokeDashoffset = C * Math.min(1, sec/TOTAL);
+    $('clock').textContent = sec <= TOTAL ? fmt(Math.ceil(left)) : '+' + fmt(Math.floor(sec - TOTAL));
+    $('elapsed').textContent = Math.floor(sec) + '초 경과';
+    fg.style.stroke = sec > TOTAL ? 'var(--danger)' : left <= 10 ? 'var(--warn)' : 'var(--accent)';
+    $('clock').style.color = sec > TOTAL ? 'var(--danger)' : '';
+  }
+
+  function tick(){
+    elapsedMs = performance.now() - startAt;
+    const s = Math.floor(elapsedMs/1000);
+    if (s>=30 && !fired[30]){ fired[30]=1; buzz(80); $('status').textContent = '절반 지났어요! 👍'; }
+    if (s>=50 && !fired[50]){ fired[50]=1; buzz([60,60,60]); $('status').textContent = '10초 남았어요, 마무리!'; }
+    if (s>=60 && !fired[60]){ fired[60]=1; buzz(400); $('status').textContent = '⏱ 1분 끝! 멈추려면 정지를 누르세요'; }
+    draw(elapsedMs);
+    raf = requestAnimationFrame(tick);
+  }
+
+  async function startRec(){
+    if (!recOpt.checked) return;
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      chunks = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+      recorder.onstop = () => {
+        stream && stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, {type: recorder.mimeType || 'audio/mp4'});
+        if (lastUrl) URL.revokeObjectURL(lastUrl);
+        lastUrl = URL.createObjectURL(blob);
+        $('player').src = lastUrl;
+        $('recCard').style.display = 'block';
+      };
+      recorder.start();
+    }catch(e){
+      recorder = null;
+      recOpt.checked = false;
+      alert('마이크를 사용할 수 없어서 녹음 없이 진행해요.');
+    }
+  }
+
+  async function start(){
+    if (running) return;
+    $('startBtn').disabled = true;
+    await startRec();
+    $('startBtn').disabled = false;
+    fired = {}; elapsedMs = 0;
+    startAt = performance.now();
+    running = true;
+    lockScreen();
+    $('startBtn').textContent = '정지';
+    $('startBtn').classList.add('danger');
+    $('status').textContent = '말씀을 시작하세요 🎙️';
+    $('recCard').style.display = 'none';
+    syncPrompter();
+    tick();
+  }
+
+  function stop(save = true){
+    if (!running) return;
+    running = false;
+    try{ wake?.release?.(); }catch(e){}
+    cancelAnimationFrame(raf);
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    recorder = null;
+    const sec = Math.round(elapsedMs/1000);
+    $('startBtn').textContent = '다시 시작';
+    $('startBtn').classList.remove('danger');
+    if (save && sec >= 5){
+      const log = store.get('log', []);
+      log.unshift({t: Date.now(), sec});
+      store.set('log', log.slice(0, 200));
+      const diff = sec - TOTAL;
+      $('status').textContent = diff === 0 ? '딱 1분! 🎯' :
+        diff < 0 ? `${sec}초 — ${-diff}초 짧아요` : `${sec}초 — ${diff}초 길어요`;
+    }
+  }
+
+  function reset(){
+    stop(false);
+    elapsedMs = 0; fired = {};
+    draw(0);
+    $('startBtn').textContent = '시작';
+    $('status').textContent = '시작을 누르고 자기소개를 해보세요';
+  }
+
+  $('startBtn').addEventListener('click', () => running ? stop() : start());
+  $('resetBtn').addEventListener('click', reset);
+  draw(0);
+
+  // 화면 꺼짐 방지
+  let wake = null;
+  async function lockScreen(){ try{ wake = await navigator.wakeLock?.request('screen'); }catch(e){} }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState==='visible' && running) lockScreen(); });
+
+  /* ---------- history ---------- */
+  function renderLog(){
+    const log = store.get('log', []);
+    $('empty').style.display = log.length ? 'none' : 'block';
+    $('log').innerHTML = '';
+    log.slice(0, 30).forEach(r => {
+      const li = document.createElement('li');
+      const d = new Date(r.t);
+      const when = `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+      const diff = r.sec - TOTAL;
+      const tag = diff===0 ? '정확' : diff<0 ? `${-diff}초 짧음` : `${diff}초 초과`;
+      li.innerHTML = `<span>${when}</span><span>${r.sec}초 <small>(${tag})</small></span>`;
+      $('log').appendChild(li);
+    });
+    $('sCount').textContent = log.length;
+    if (log.length){
+      $('sAvg').textContent = Math.round(log.reduce((a,r)=>a+r.sec,0)/log.length) + '초';
+      const best = log.reduce((a,r)=> Math.abs(r.sec-TOTAL) < Math.abs(a.sec-TOTAL) ? r : a);
+      $('sBest').textContent = best.sec + '초';
+    } else { $('sAvg').textContent = '-'; $('sBest').textContent = '-'; }
+  }
+  $('clearLog').addEventListener('click', () => {
+    if (confirm('연습 기록을 모두 삭제할까요?')){ store.set('log', []); renderLog(); }
+  });
+  renderLog();
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
